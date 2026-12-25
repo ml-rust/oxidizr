@@ -273,9 +273,9 @@ dependencies = [
 
 [[package]]
 name = "boostr"
-version = "0.12.0"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "baf484bec0b03e08f137758a5ee06035b3ba1d773ca3e754a7471eeeeaa59f14"
+checksum = "0ea6b4e83288841b980ebd131521d791c98f967714e582984aac2220cc75431e"
 dependencies = [
  "blake3",
  "chacha20",
@@ -4154,9 +4154,9 @@ dependencies = [
 
 [[package]]
 name = "voxr"
-version = "0.10.0"
+version = "0.12.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3d98b7cf0030d074dfeaa32685e80e4260bbfc35ec87bd389c15c9dc90d3ad72"
+checksum = "62af7dbfad173a990a302fd0b06380340176abb07a013c93dddc958160df7472"
 dependencies = [
  "biquad",
  "boostr",
