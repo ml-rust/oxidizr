@@ -109,12 +109,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "arraydeque"
-version = "0.5.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7d902e3d592a523def97af8f317b08ce16b7ab854c1985a0c671e6f15cebc236"
-
-[[package]]
 name = "arrayvec"
 version = "0.7.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -273,33 +267,9 @@ dependencies = [
 
 [[package]]
 name = "boostr"
-version = "0.15.0"
+version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7f2d1961f026ba8180dcd3d00b1a2578a448b59d249b6b26e5f93faff98c617e"
-dependencies = [
- "blake3",
- "chacha20",
- "half",
- "image",
- "memmap2",
- "numr 1.2.0",
- "rand 0.10.5",
- "rayon",
- "regexr 0.6.1",
- "serde",
- "serde-saphyr 2.2.0",
- "serde_json",
- "splintr",
- "thiserror 2.0.17",
- "tracing",
- "zip",
-]
-
-[[package]]
-name = "boostr"
-version = "0.16.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "82dffab571871ecde3e46fbe32ace61512253de348c1df76a352117d485596ef"
+checksum = "4ad71631c5f611f25f53f02421578bca8200587fb3b5ac0d4b54b1a2ff42d323"
 dependencies = [
  "blake3",
  "bytemuck",
@@ -308,12 +278,12 @@ dependencies = [
  "half",
  "image",
  "memmap2",
- "numr 2.0.0",
+ "numr",
  "rand 0.10.5",
  "rayon",
- "regexr 0.7.0",
+ "regexr",
  "serde",
- "serde-saphyr 3.2.0",
+ "serde-saphyr",
  "serde_json",
  "splintr",
  "thiserror 2.0.17",
@@ -562,9 +532,9 @@ checksum = "3d52eff69cd5e647efe296129160853a42795992097e8af39800e1060caeea9b"
 
 [[package]]
 name = "containr"
-version = "0.1.2"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "834126aacfefb9a6acb64cfe38551c9043ef21f3b352b1b37b0d6c27e9ac0b88"
+checksum = "3e849206e9694744483b059db8d6b42f3b0fd4904f8698df9f68ed1b17adee82"
 dependencies = [
  "miniz_oxide 0.9.1",
  "mp4-atom",
@@ -1230,16 +1200,6 @@ dependencies = [
  "log",
  "regex-automata",
  "regex-syntax",
-]
-
-[[package]]
-name = "granit-parser"
-version = "2.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9bd04d0d9c7079b416b458d2317aea4aa964c81938cb7c20f559758c4f422dc8"
-dependencies = [
- "arraydeque",
- "smallvec",
 ]
 
 [[package]]
@@ -2157,24 +2117,9 @@ dependencies = [
 
 [[package]]
 name = "numr"
-version = "1.2.0"
+version = "2.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dff04fdd49b185c70091a9215a2a6b265efda165baee3aab53b7e3d366a6328b"
-dependencies = [
- "bytemuck",
- "num-traits",
- "pastey",
- "rayon",
- "rkyv",
- "smallvec",
- "thiserror 2.0.17",
-]
-
-[[package]]
-name = "numr"
-version = "2.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e4fb64001b6e3e989475eacf2b15246d20f2d29ba55a3d1b44d5a0e1cbd65be6"
+checksum = "fa1f12e377bd6dd5e4e252f9bf3d6ef04f9ad289073039b39092b47ce97ac281"
 dependencies = [
  "bytemuck",
  "cudarc",
@@ -2326,7 +2271,7 @@ name = "oxidizr"
 version = "0.1.1"
 dependencies = [
  "anyhow",
- "boostr 0.16.0",
+ "boostr",
  "chrono",
  "clap",
  "dialoguer",
@@ -2750,23 +2695,13 @@ checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
 
 [[package]]
 name = "regexr"
-version = "0.6.1"
+version = "0.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f6fa953a1fb9a2cdc9f76b09db3ba4391707a547fadf6d072909e0c01ec1a1b8"
+checksum = "fafca91affd1750b0e2fbcd2527a7f2317e90d77721e10c6e8efecbd1a927ce0"
 dependencies = [
  "aho-corasick",
  "dynasm",
  "dynasmrt",
- "memchr",
-]
-
-[[package]]
-name = "regexr"
-version = "0.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e4d1f07e7081208a8072a2e7419cb487582651256e361c653b754609018ba739"
-dependencies = [
- "aho-corasick",
  "memchr",
 ]
 
@@ -3076,23 +3011,6 @@ dependencies = [
 
 [[package]]
 name = "serde-saphyr"
-version = "2.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "969cde0349344dbbf58b5f9badbfb8f806db13969364eb8007c057ef687007d9"
-dependencies = [
- "annotate-snippets",
- "base64 0.23.1",
- "encoding_rs_io",
- "granit-parser 2.2.0",
- "nohash-hasher",
- "num-traits",
- "serde_core",
- "smallvec",
- "zmij",
-]
-
-[[package]]
-name = "serde-saphyr"
 version = "3.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "34d6267b8456f3b735f8b11b9ac358f269f18fddcc948ec588f0fa64cfc230fe"
@@ -3100,7 +3018,7 @@ dependencies = [
  "annotate-snippets",
  "base64 0.23.1",
  "encoding_rs_io",
- "granit-parser 3.1.1",
+ "granit-parser",
  "nohash-hasher",
  "num-traits",
  "serde_core",
@@ -3281,16 +3199,16 @@ checksum = "023a211cb3138dbc438680b32560ad89f699977624c9f8dbb95a47d5b4c07dd3"
 
 [[package]]
 name = "splintr"
-version = "0.22.2"
+version = "0.22.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57daccb555b67c6f739d274f1686790911d76bab26966c9eeef34758d19ec5b6"
+checksum = "78fb5a9be6c34d93d9c6d637e3e3cd6b636c95cf40d984cbb77bbb8b139efbab"
 dependencies = [
  "aho-corasick",
  "base64 0.23.1",
  "lru",
  "memchr",
  "rayon",
- "regexr 0.6.1",
+ "regexr",
  "rustc-hash",
  "serde",
  "serde_json",
@@ -3496,6 +3414,7 @@ dependencies = [
  "symphonia-codec-pcm",
  "symphonia-codec-vorbis",
  "symphonia-core",
+ "symphonia-format-caf",
  "symphonia-format-isomp4",
  "symphonia-format-mkv",
  "symphonia-format-ogg",
@@ -3603,6 +3522,17 @@ dependencies = [
  "log",
  "num-complex",
  "smallvec",
+]
+
+[[package]]
+name = "symphonia-format-caf"
+version = "0.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ab64327ee1920531c5bf86cf7e9cd1a599d57013ddc30691da62683cefc65191"
+dependencies = [
+ "log",
+ "symphonia-common",
+ "symphonia-core",
 ]
 
 [[package]]
@@ -4230,15 +4160,15 @@ dependencies = [
 
 [[package]]
 name = "voxr"
-version = "0.14.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "afa1c35cea6e0042d0de6b8b6e75dfe04a0a0d3164f2871d31a9c699d1c42c76"
+checksum = "380a8fe4ae1facd03aa4219baa7404f8910f2728435fde6d5657b8e0e89046ef"
 dependencies = [
  "biquad",
- "boostr 0.15.0",
+ "boostr",
  "containr",
  "hound",
- "numr 1.2.0",
+ "numr",
  "opus-rs",
  "rubato",
  "serde",

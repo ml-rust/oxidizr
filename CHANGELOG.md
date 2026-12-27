@@ -6,15 +6,15 @@ All notable changes to this project are documented here. The format is based on 
 
 ### Changed
 
-- `boostr` 0.16 is required.
-- `oxidizr pack` lists every weights file in interactive mode, takes `best` as a checkpoint name, and returns an error when a name fits several models.
+- Training now requires boostr 0.16.1, splintr 0.22.3, and voxr 0.15.0.
+- Interactive packing lists every weights file, accepts best as a checkpoint name, and stops with an error when a name matches more than one model.
 
 ### Fixed
 
-- `oxidizr pack --checkpoint` finds step checkpoints, where it saw only final ones and `latest` packed the wrong file.
-- Model cards take their training figures from the run that saved the checkpoint, where they used the newest run of any model. Pass `--run-dir` for runs of earlier releases.
-- Model cards state the exact parameter count and precision of the weights.
-- `oxidizr pack` includes the files of `trainer.checkpoint_sidecars`, such as a custom vocabulary. Checkpoints of earlier releases need these copied by hand.
+- Checkpoint packing finds step checkpoints instead of only final ones, so selecting latest packs the right file.
+- Model cards read training figures from the run that saved the checkpoint instead of the newest run of any model. Pass the run directory flag for checkpoints saved by earlier releases.
+- Model cards report the exact parameter count and precision of the weights.
+- Checkpoint packing copies configured sidecar files such as a custom vocabulary. Copy those files by hand for checkpoints saved by earlier releases.
 
 ## [0.1.1] - 2026-11-06
 
