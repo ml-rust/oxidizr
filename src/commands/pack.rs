@@ -4,11 +4,21 @@
 
 use anyhow::{Context, Result};
 use clap::Args;
-use dialoguer::{theme::ColorfulTheme, Select};
+use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use boostr::format::SafeTensors;
 use boostr::model::UniversalConfig;
+
+use crate::checkpoint_sidecars::packed_sidecars;
+use crate::run_record::RunRecord;
+
+mod run_stats;
+mod select;
+
+use run_stats::{training_of, TrainingStats};
+use select::{scan_checkpoints, select_checkpoint};
 
 /// Pack command arguments
 #[derive(Args, Debug)]
@@ -17,7 +27,7 @@ pub struct PackArgs {
     #[arg(long, default_value = "./checkpoints")]
     pub checkpoint_dir: String,
 
-    /// Specific checkpoint to pack ("latest", "final", or step number)
+    /// Specific checkpoint to pack ("latest", "final", "best", or step number)
     #[arg(short = 'c', long)]
     pub checkpoint: Option<String>,
 
@@ -32,217 +42,10 @@ pub struct PackArgs {
     /// HuggingFace username (overrides .env HF_USERNAME)
     #[arg(short = 'u', long)]
     pub username: Option<String>,
-}
 
-/// Information about a checkpoint file
-#[derive(Debug, Clone)]
-struct CheckpointInfo {
-    path: PathBuf,
-    name: String,
-    parent_dir: Option<String>,
-    step: Option<usize>,
-    is_final: bool,
-    size_mb: f64,
-}
-
-impl CheckpointInfo {
-    fn display_name(&self) -> String {
-        let prefix = self
-            .parent_dir
-            .as_ref()
-            .map(|p| format!("{}/", p))
-            .unwrap_or_default();
-        format!("{}{} - {:.1} MB", prefix, self.name, self.size_mb)
-    }
-}
-
-/// Scan checkpoint directory for _final.safetensors files (recursively searches subdirectories)
-fn scan_checkpoints(checkpoint_dir: &Path) -> Result<Vec<CheckpointInfo>> {
-    let mut checkpoints = Vec::new();
-
-    if !checkpoint_dir.exists() {
-        return Err(anyhow::anyhow!(
-            "Checkpoint directory does not exist: {}",
-            checkpoint_dir.display()
-        ));
-    }
-
-    scan_checkpoints_recursive(checkpoint_dir, &mut checkpoints)?;
-
-    // Only keep final checkpoints for packing
-    checkpoints.retain(|c| c.is_final);
-
-    // Sort alphabetically by name
-    checkpoints.sort_by(|a, b| a.name.cmp(&b.name));
-
-    Ok(checkpoints)
-}
-
-/// Recursively scan for .safetensors files
-fn scan_checkpoints_recursive(dir: &Path, checkpoints: &mut Vec<CheckpointInfo>) -> Result<()> {
-    for entry in fs::read_dir(dir)? {
-        let entry = entry?;
-        let path = entry.path();
-
-        if path.is_dir() {
-            // Recurse into subdirectories
-            scan_checkpoints_recursive(&path, checkpoints)?;
-        } else if path
-            .extension()
-            .map(|e| e == "safetensors")
-            .unwrap_or(false)
-        {
-            let filename = path
-                .file_stem()
-                .unwrap_or_default()
-                .to_string_lossy()
-                .to_string();
-            let size_bytes = entry.metadata()?.len();
-            let size_mb = size_bytes as f64 / (1024.0 * 1024.0);
-
-            // Get parent directory name (e.g., "nano" from "./checkpoints/nano/file.safetensors")
-            let parent_dir = path
-                .parent()
-                .and_then(|p| p.file_name())
-                .map(|n| n.to_string_lossy().to_string());
-
-            let is_final = filename.ends_with("_final");
-            let step = if is_final {
-                None
-            } else if filename.contains("_step_") {
-                filename
-                    .split("_step_")
-                    .last()
-                    .and_then(|s| s.parse::<usize>().ok())
-            } else {
-                None
-            };
-
-            checkpoints.push(CheckpointInfo {
-                path,
-                name: filename,
-                parent_dir,
-                step,
-                is_final,
-                size_mb,
-            });
-        }
-    }
-    Ok(())
-}
-
-/// Select a checkpoint interactively or by CLI argument
-fn select_checkpoint<'a>(
-    checkpoints: &'a [CheckpointInfo],
-    selection: Option<&str>,
-) -> Result<&'a CheckpointInfo> {
-    if checkpoints.is_empty() {
-        return Err(anyhow::anyhow!("No checkpoints found in directory"));
-    }
-
-    match selection {
-        Some("latest") => {
-            // Find the checkpoint with the highest step number (not final)
-            checkpoints
-                .iter()
-                .filter(|c| !c.is_final && c.step.is_some())
-                .max_by_key(|c| c.step)
-                .or_else(|| checkpoints.first())
-                .ok_or_else(|| anyhow::anyhow!("No checkpoints found"))
-        }
-        Some("final") => {
-            // Find the final checkpoint
-            checkpoints
-                .iter()
-                .find(|c| c.is_final)
-                .ok_or_else(|| anyhow::anyhow!("No final checkpoint found"))
-        }
-        Some(step_str) => {
-            // Try to parse as step number
-            let step: usize = step_str
-                .parse()
-                .context("Invalid checkpoint selector. Use 'latest', 'final', or a step number")?;
-            checkpoints
-                .iter()
-                .find(|c| c.step == Some(step))
-                .ok_or_else(|| anyhow::anyhow!("Checkpoint for step {} not found", step))
-        }
-        None => {
-            // Interactive selection
-            let items: Vec<String> = checkpoints.iter().map(|c| c.display_name()).collect();
-            let selection = Select::with_theme(&ColorfulTheme::default())
-                .with_prompt("Select a checkpoint to pack")
-                .items(&items)
-                .default(0)
-                .interact()
-                .context("Failed to get user selection")?;
-            Ok(&checkpoints[selection])
-        }
-    }
-}
-
-/// Load training stats from steps.json or metadata
-fn load_training_stats(checkpoint_dir: &Path) -> Option<TrainingStats> {
-    // Try to load from the most recent run directory
-    let runs_dir = Path::new("./runs");
-    if runs_dir.exists() {
-        // Find the most recent run directory
-        let mut run_dirs: Vec<_> = fs::read_dir(runs_dir)
-            .ok()?
-            .filter_map(|e| e.ok())
-            .filter(|e| e.path().is_dir())
-            .collect();
-        run_dirs.sort_by_key(|e| e.path());
-
-        if let Some(latest_run) = run_dirs.last() {
-            let steps_json = latest_run.path().join("steps.json");
-            if steps_json.exists() {
-                if let Ok(content) = fs::read_to_string(&steps_json) {
-                    // Parse last line for final stats
-                    if let Some(last_line) = content.lines().last() {
-                        if let Ok(stats) = serde_json::from_str::<serde_json::Value>(last_line) {
-                            return Some(TrainingStats {
-                                final_loss: stats.get("loss").and_then(|v| v.as_f64()),
-                                final_step: stats
-                                    .get("step")
-                                    .and_then(|v| v.as_u64())
-                                    .map(|s| s as usize),
-                                learning_rate: stats.get("learning_rate").and_then(|v| v.as_f64()),
-                            });
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Try checkpoint directory steps.json
-    let steps_json = checkpoint_dir.join("steps.json");
-    if steps_json.exists() {
-        if let Ok(content) = fs::read_to_string(&steps_json) {
-            if let Some(last_line) = content.lines().last() {
-                if let Ok(stats) = serde_json::from_str::<serde_json::Value>(last_line) {
-                    return Some(TrainingStats {
-                        final_loss: stats.get("loss").and_then(|v| v.as_f64()),
-                        final_step: stats
-                            .get("step")
-                            .and_then(|v| v.as_u64())
-                            .map(|s| s as usize),
-                        learning_rate: stats.get("learning_rate").and_then(|v| v.as_f64()),
-                    });
-                }
-            }
-        }
-    }
-
-    None
-}
-
-#[derive(Debug, Default)]
-struct TrainingStats {
-    final_loss: Option<f64>,
-    final_step: Option<usize>,
-    learning_rate: Option<f64>,
+    /// Run directory of the checkpoint (default: the run in ./runs that saved it)
+    #[arg(long)]
+    pub run_dir: Option<String>,
 }
 
 /// Mamba (SSM) layer count: every layer under a pure-SSM config, the
@@ -271,16 +74,42 @@ fn is_mla(config: &UniversalConfig) -> bool {
         .is_some_and(|a| a.kv_latent_dim.is_some())
 }
 
+/// Parameter count and precision, read from the header of a weights file.
+struct WeightsSummary {
+    params: usize,
+    /// Data types of the tensors, such as `F32`.
+    precision: String,
+}
+
+impl WeightsSummary {
+    fn read(path: &Path) -> Result<Self> {
+        let weights = SafeTensors::open(path)
+            .with_context(|| format!("Failed to read weights '{}'", path.display()))?;
+        let names: Vec<String> = weights.tensor_names().map(str::to_string).collect();
+        let mut params = 0;
+        let mut dtypes = BTreeSet::new();
+        for name in &names {
+            let info = weights.tensor_info(name)?;
+            params += info.numel();
+            dtypes.insert(format!("{:?}", info.dtype));
+        }
+        Ok(Self {
+            params,
+            precision: dtypes.into_iter().collect::<Vec<_>>().join(", "),
+        })
+    }
+}
+
 /// Generate model card README.md
 fn generate_model_card(
     model_name: &str,
     username: &str,
     config: &UniversalConfig,
-    _checkpoint: &CheckpointInfo,
-    stats: Option<&TrainingStats>,
+    weights: &WeightsSummary,
+    stats: &TrainingStats,
 ) -> String {
     let arch_desc = describe_architecture(config);
-    let param_count = estimate_params_from_config(config);
+    let param_count = format_param_count(weights.params);
     let repo_id = format!("{}/{}", username, model_name);
 
     // Build tags
@@ -301,21 +130,16 @@ fn generate_model_card(
         .join("\n");
 
     // Training stats
-    let training_info = if let Some(stats) = stats {
-        let mut info = String::new();
-        if let Some(loss) = stats.final_loss {
-            info.push_str(&format!("- **Final Loss:** {:.4}\n", loss));
-        }
-        if let Some(step) = stats.final_step {
-            info.push_str(&format!("- **Training Steps:** {}\n", step));
-        }
-        if let Some(lr) = stats.learning_rate {
-            info.push_str(&format!("- **Learning Rate:** {:.2e}\n", lr));
-        }
-        info
-    } else {
-        String::new()
-    };
+    let mut training_info = String::new();
+    if let Some(loss) = stats.loss {
+        training_info.push_str(&format!("- **Training Loss:** {:.4}\n", loss));
+    }
+    if let Some(step) = stats.step {
+        training_info.push_str(&format!("- **Training Steps:** {}\n", step));
+    }
+    if let Some(lr) = stats.learning_rate {
+        training_info.push_str(&format!("- **Learning Rate:** {:.2e}\n", lr));
+    }
 
     format!(
         r#"---
@@ -414,7 +238,7 @@ blazr generate --model ./model --prompt "Hello!"
 
 Standard inference tools (llama.cpp, vLLM, Transformers, etc.) do not support this architecture. The model uses:
 
-- **Custom architecture:** Hybrid Mamba2/MLA/MoE layers trained with [oxidizr](https://github.com/ml-rust/oxidizr)
+- **Custom architecture:** {arch_desc}, trained with [oxidizr](https://github.com/ml-rust/oxidizr)
 - **Custom tokenizer:** [splintr](https://github.com/ml-rust/splintr) BPE tokenizer with specialized tokens
 
 ## Model Card
@@ -427,7 +251,7 @@ Standard inference tools (llama.cpp, vLLM, Transformers, etc.) do not support th
 | Layers | {layers} |
 | Vocab Size | {vocab_size} |
 | Max Sequence Length | {max_seq} |
-| Precision | FP32 |
+| Precision | {precision} |
 | License | Apache-2.0 |
 
 ## Links
@@ -440,6 +264,7 @@ Standard inference tools (llama.cpp, vLLM, Transformers, etc.) do not support th
         model_name = model_name,
         arch_desc = arch_desc,
         params = param_count,
+        precision = weights.precision,
         arch_details = describe_architecture_details(config),
         max_seq = config.max_seq_len,
         vocab_size = config.vocab_size,
@@ -551,23 +376,8 @@ fn describe_architecture(config: &UniversalConfig) -> String {
     }
 }
 
-/// Estimate parameters from UniversalConfig
-fn estimate_params_from_config(config: &UniversalConfig) -> String {
-    // Rough estimation based on config
-    let embed_params = config.vocab_size * config.hidden_size;
-    let intermediate = config.intermediate_size.unwrap_or(config.hidden_size * 4);
-
-    let layer_params = config.num_layers
-        * (
-            // Attention/Mamba + MLP
-            4 * config.hidden_size * config.hidden_size + // Q, K, V, O projections (rough)
-        3 * config.hidden_size * intermediate
-            // gate, up, down
-        );
-
-    let lm_head_params = config.hidden_size * config.vocab_size;
-    let total = embed_params + layer_params + lm_head_params;
-
+/// A parameter count in short form, such as `1.50B`, `117.00M` or `12K`.
+fn format_param_count(total: usize) -> String {
     if total > 1_000_000_000 {
         format!("{:.2}B", total as f64 / 1_000_000_000.0)
     } else if total > 1_000_000 {
@@ -607,10 +417,7 @@ pub fn run_pack(args: PackArgs) -> Result<()> {
     println!("Selected: {}\n", checkpoint.display_name());
 
     // Load config.json from checkpoint's parent directory (e.g., ./checkpoints/nano-start/)
-    let checkpoint_parent = checkpoint
-        .path
-        .parent()
-        .ok_or_else(|| anyhow::anyhow!("Cannot determine checkpoint parent directory"))?;
+    let checkpoint_parent = &checkpoint.dir;
     let config_path = checkpoint_parent.join("config.json");
     if !config_path.exists() {
         return Err(anyhow::anyhow!(
@@ -625,17 +432,7 @@ pub fn run_pack(args: PackArgs) -> Result<()> {
     let repaired = crate::checkpoint_config::repair_legacy_shared_expert(&mut config);
 
     // Determine model name
-    let model_name = args.name.unwrap_or_else(|| {
-        // Extract base name from checkpoint (e.g., "nano_512_117m_f32" from "nano_512_117m_f32_step_1000")
-        let filename = checkpoint.name.clone();
-        if let Some(pos) = filename.find("_step_") {
-            filename[..pos].to_string()
-        } else if filename.ends_with("_final") {
-            filename.trim_end_matches("_final").to_string()
-        } else {
-            filename
-        }
-    });
+    let model_name = args.name.unwrap_or_else(|| checkpoint.prefix.clone());
 
     // Determine output directory
     let output_dir = args
@@ -667,38 +464,40 @@ pub fn run_pack(args: PackArgs) -> Result<()> {
         fs::copy(&config_path, &config_dest)?;
     }
 
-    // Try to find and copy training config.yaml
-    // Look for run.json or the original config
-    let runs_dir = Path::new("./runs");
-    if runs_dir.exists() {
-        let mut run_dirs: Vec<_> = fs::read_dir(runs_dir)?
-            .filter_map(|e| e.ok())
-            .filter(|e| e.path().is_dir())
-            .collect();
-        run_dirs.sort_by_key(|e| e.path());
-
-        if let Some(latest_run) = run_dirs.last() {
-            let run_json = latest_run.path().join("run.json");
-            if run_json.exists() {
-                println!("  Copying run.json as training_config.json...");
-                fs::copy(&run_json, output_dir.join("training_config.json"))?;
-            }
-        }
+    // The files the weights cannot be read without, such as a custom vocab
+    let sidecars = packed_sidecars(checkpoint_parent)?;
+    for name in &sidecars {
+        println!("  Copying {name}...");
+        fs::copy(checkpoint_parent.join(name), output_dir.join(name))
+            .with_context(|| format!("Failed to copy checkpoint sidecar '{name}'"))?;
     }
 
-    // Load training stats
-    let stats = load_training_stats(checkpoint_dir);
+    // The run that trained this checkpoint
+    let run_dir = args.run_dir.as_deref().map(Path::new);
+    let (run_dir, stats) = training_of(checkpoint, run_dir, Path::new("./runs"));
+    match &run_dir {
+        Some(run_dir) => {
+            let run_json = RunRecord::path_in(run_dir);
+            println!("  Copying run.json as training_config.json...");
+            fs::copy(&run_json, output_dir.join("training_config.json"))
+                .with_context(|| format!("Failed to copy '{}'", run_json.display()))?;
+        }
+        None => println!("  No run found for this checkpoint. Name it with --run-dir"),
+    }
 
     // Generate model card README.md
     println!("  Generating README.md (model card)...");
-    let model_card =
-        generate_model_card(&model_name, &username, &config, checkpoint, stats.as_ref());
+    let weights = WeightsSummary::read(&checkpoint.path)?;
+    let model_card = generate_model_card(&model_name, &username, &config, &weights, &stats);
     fs::write(output_dir.join("README.md"), model_card)?;
 
     println!("\n✅ Model packed successfully!");
     println!("\nOutput files:");
     println!("  - {}/model.safetensors", output_dir.display());
     println!("  - {}/config.json", output_dir.display());
+    for name in &sidecars {
+        println!("  - {}/{name}", output_dir.display());
+    }
     println!("  - {}/README.md", output_dir.display());
 
     println!("\nNext steps:");
@@ -710,4 +509,34 @@ pub fn run_pack(args: PackArgs) -> Result<()> {
     println!("     (requires --features huggingface)");
 
     Ok(())
+}
+
+#[cfg(test)]
+mod scratch {
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// An empty directory that goes away with the value.
+    pub struct Scratch(PathBuf);
+
+    impl Scratch {
+        pub fn new() -> Self {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let id = NEXT.fetch_add(1, Ordering::Relaxed);
+            let name = format!("oxidizr-pack-test-{}-{id}", std::process::id());
+            let dir = std::env::temp_dir().join(name);
+            std::fs::create_dir_all(&dir).unwrap();
+            Self(dir)
+        }
+
+        pub fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            std::fs::remove_dir_all(&self.0).ok();
+        }
+    }
 }

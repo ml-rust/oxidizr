@@ -286,9 +286,10 @@ oxidizr pack --checkpoint 10000
 | Argument                            | Description                                           | Default           |
 | ----------------------------------- | ----------------------------------------------------- | ----------------- |
 | `--checkpoint-dir <DIR>`            | Directory to scan for checkpoints                     | `./checkpoints`   |
-| `-c, --checkpoint <NAME>`           | Specific checkpoint ("latest", "final", or step #)    | Interactive TUI   |
+| `-c, --checkpoint <NAME>`           | "latest", "final", "best", or a step number           | Interactive TUI   |
 | `-n, --name <NAME>`                 | Model name for the package                            | Derived from step |
 | `-o, --output <DIR>`                | Output directory                                      | `hf/<user>/<model>` |
+| `--run-dir <DIR>`                   | Run directory of the checkpoint                       | The run in `./runs` that saved it |
 | `-u, --username <USERNAME>`         | HuggingFace username (overrides `.env` HF_USERNAME)   | From `.env`       |
 
 ### Output Structure

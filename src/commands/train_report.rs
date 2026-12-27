@@ -265,6 +265,7 @@ pub fn run_config_json(
             "num_epochs": config.trainer.num_epochs,
             "effective_batch_size": effective_batch_size,
             "total_steps": total_steps,
+            "checkpoint_dir": config.trainer.checkpoint_dir,
         }
     })
 }

@@ -245,13 +245,13 @@ Without `--headless`, `train` shows a progress bar. Run `oxidizr <SUBCOMMAND> --
 Package a checkpoint, then upload it:
 
 ```bash
-oxidizr pack --checkpoint latest      # Or: final, or a step number. Omit to pick interactively
+oxidizr pack --checkpoint latest      # Or: final, best, or a step number. Omit to pick interactively
 cargo build --release --features huggingface
 pip install huggingface_hub
 oxidizr push --model hf/<username>/<model-name>
 ```
 
-`pack` writes `model.safetensors`, `config.json`, and a generated `README.md` to `hf/<username>/<model>/`. It also copies `training_config.json` when the checkpoint has a `run.json`.
+`pack` writes `model.safetensors`, `config.json`, and a generated `README.md` to `hf/<username>/<model>/`. It also copies the checkpoint's sidecar files, and the `run.json` of the run that saved it as `training_config.json`.
 
 `push` runs the `hf` CLI, so `hf` must be on `PATH`. It accepts `--private`, `-t, --token`, and `-y, --yes`.
 
