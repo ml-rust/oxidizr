@@ -5440,6 +5440,7 @@ mod attention_extras_reach_dense_attention_tests {
         rope_scaling: Option<RopeScalingConfig>,
     ) -> AttentionConfig {
         AttentionConfig {
+            rope_sections: None,
             num_heads: 2,
             num_kv_heads: None,
             head_dim: None,
@@ -5696,6 +5697,7 @@ mod head_dim_tests {
             intermediate_size: None,
             rms_norm_eps: default_rms_norm_eps(),
             attention: Some(boostr::model::config::AttentionConfig {
+                rope_sections: None,
                 num_heads: 3,
                 num_kv_heads: None,
                 head_dim,

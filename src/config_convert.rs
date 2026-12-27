@@ -292,6 +292,7 @@ fn to_attention(cfg: &OxidizrModelConfig, shape: &LayerShape) -> Option<Attentio
         return None;
     }
     Some(AttentionConfig {
+        rope_sections: None,
         num_heads: cfg.num_heads,
         num_kv_heads: cfg.kv_heads,
         head_dim: cfg.head_dim,

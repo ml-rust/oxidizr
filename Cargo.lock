@@ -273,22 +273,47 @@ dependencies = [
 
 [[package]]
 name = "boostr"
-version = "0.12.0"
+version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "baf484bec0b03e08f137758a5ee06035b3ba1d773ca3e754a7471eeeeaa59f14"
+checksum = "7f2d1961f026ba8180dcd3d00b1a2578a448b59d249b6b26e5f93faff98c617e"
 dependencies = [
  "blake3",
+ "chacha20",
+ "half",
+ "image",
+ "memmap2",
+ "numr 1.2.0",
+ "rand 0.10.5",
+ "rayon",
+ "regexr 0.6.1",
+ "serde",
+ "serde-saphyr 2.2.0",
+ "serde_json",
+ "splintr",
+ "thiserror 2.0.17",
+ "tracing",
+ "zip",
+]
+
+[[package]]
+name = "boostr"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "82dffab571871ecde3e46fbe32ace61512253de348c1df76a352117d485596ef"
+dependencies = [
+ "blake3",
+ "bytemuck",
  "chacha20",
  "cudarc",
  "half",
  "image",
  "memmap2",
- "numr",
+ "numr 2.0.0",
  "rand 0.10.5",
  "rayon",
- "regexr",
+ "regexr 0.7.0",
  "serde",
- "serde-saphyr",
+ "serde-saphyr 3.2.0",
  "serde_json",
  "splintr",
  "thiserror 2.0.17",
@@ -1218,6 +1243,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "granit-parser"
+version = "3.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0c0c9c8d86604ffb2ea33fd74af1c56902afeabd6570996f27088cd56cbcdaec"
+dependencies = [
+ "smallvec",
+]
+
+[[package]]
 name = "h2"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2128,6 +2162,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dff04fdd49b185c70091a9215a2a6b265efda165baee3aab53b7e3d366a6328b"
 dependencies = [
  "bytemuck",
+ "num-traits",
+ "pastey",
+ "rayon",
+ "rkyv",
+ "smallvec",
+ "thiserror 2.0.17",
+]
+
+[[package]]
+name = "numr"
+version = "2.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e4fb64001b6e3e989475eacf2b15246d20f2d29ba55a3d1b44d5a0e1cbd65be6"
+dependencies = [
+ "bytemuck",
  "cudarc",
  "half",
  "num-traits",
@@ -2277,7 +2326,7 @@ name = "oxidizr"
 version = "0.1.1"
 dependencies = [
  "anyhow",
- "boostr",
+ "boostr 0.16.0",
  "chrono",
  "clap",
  "dialoguer",
@@ -2712,6 +2761,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "regexr"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e4d1f07e7081208a8072a2e7419cb487582651256e361c653b754609018ba739"
+dependencies = [
+ "aho-corasick",
+ "memchr",
+]
+
+[[package]]
 name = "rend"
 version = "0.5.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3024,7 +3083,24 @@ dependencies = [
  "annotate-snippets",
  "base64 0.23.1",
  "encoding_rs_io",
- "granit-parser",
+ "granit-parser 2.2.0",
+ "nohash-hasher",
+ "num-traits",
+ "serde_core",
+ "smallvec",
+ "zmij",
+]
+
+[[package]]
+name = "serde-saphyr"
+version = "3.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "34d6267b8456f3b735f8b11b9ac358f269f18fddcc948ec588f0fa64cfc230fe"
+dependencies = [
+ "annotate-snippets",
+ "base64 0.23.1",
+ "encoding_rs_io",
+ "granit-parser 3.1.1",
  "nohash-hasher",
  "num-traits",
  "serde_core",
@@ -3214,7 +3290,7 @@ dependencies = [
  "lru",
  "memchr",
  "rayon",
- "regexr",
+ "regexr 0.6.1",
  "rustc-hash",
  "serde",
  "serde_json",
@@ -4154,15 +4230,15 @@ dependencies = [
 
 [[package]]
 name = "voxr"
-version = "0.10.0"
+version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3d98b7cf0030d074dfeaa32685e80e4260bbfc35ec87bd389c15c9dc90d3ad72"
+checksum = "afa1c35cea6e0042d0de6b8b6e75dfe04a0a0d3164f2871d31a9c699d1c42c76"
 dependencies = [
  "biquad",
- "boostr",
+ "boostr 0.15.0",
  "containr",
  "hound",
- "numr",
+ "numr 1.2.0",
  "opus-rs",
  "rubato",
  "serde",
