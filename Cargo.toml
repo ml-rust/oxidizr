@@ -2,6 +2,7 @@
 name = "oxidizr"
 version = "0.3.0"
 edition = "2021"
+rust-version = "1.95"
 authors = ["Farhan Syah "]
 description = "LLM training framework in Rust: train Transformer, Mamba, MLA and MoE models from a YAML config, with no Python"
 license = "Apache-2.0"
