@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format is based on 
 
 - Training and speech corpus preparation now require boostr 0.17 and voxr 0.16.
 
+### Changed
+
+- Updated direct dependencies to newer compatible releases.
+
 ## [0.2.0] - 2026-12-27
 
 ### Changed

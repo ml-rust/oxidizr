@@ -101,7 +101,7 @@ serde_json = { version = "1.0", features = ["float_roundtrip"] }
 serde_yaml = "0.9"
 anyhow = "1.0"
 rand = "0.10"
-clap = { version = "4.5", features = ["derive"] }
+clap = { version = "4.6", features = ["derive"] }
 
 # UI/Logging
 indicatif = "0.18"  # For nice progress bars
@@ -109,8 +109,8 @@ log = "0.4"
 env_logger = "0.11"
 
 # Math
-half = "2.4"      # For BF16/FP16 types
-chrono = "0.4.42"
+half = "2.7"      # For BF16/FP16 types
+chrono = "0.4.46"
 
 # Memory-mapped file I/O
 memmap2 = "0.9"
