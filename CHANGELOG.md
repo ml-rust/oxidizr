@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format is based on 
 ### Breaking
 
 - Training and speech corpus preparation now require boostr 0.17 and voxr 0.16.
+- Building now requires Rust 1.95 or newer.
 
 ### Changed
 
